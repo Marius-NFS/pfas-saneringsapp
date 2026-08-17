@@ -105,3 +105,28 @@ create policy "authenticated delete photos" on storage.objects
   for delete
   to authenticated
   using (bucket_id = 'photos');
+
+-- ---------------------------------------------------------------------------
+-- Begrens nye kontoer til firmaets e-postdomene. Håndheves i databasen (ikke
+-- bare i appen) fordi den offentlige anon-nøkkelen alltid kan brukes til å
+-- kalle Supabase sitt signup-API direkte, forbi appens eget skjema.
+-- Eksisterende kontoer med annet domene påvirkes ikke, kun nye registreringer.
+-- ---------------------------------------------------------------------------
+create or replace function public.restrict_signup_domain()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.email !~* '^[^@]+@nordicfs\.no$' then
+    raise exception 'Kun e-postadresser fra @nordicfs.no kan opprette konto.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists restrict_signup_domain_trigger on auth.users;
+create trigger restrict_signup_domain_trigger
+  before insert on auth.users
+  for each row execute function public.restrict_signup_domain();

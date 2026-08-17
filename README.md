@@ -71,6 +71,22 @@ begrense dette per team).
   å spare lagringsplass og båndbredde, og lagres i en privat Storage-bucket.
   De vises igjen via midlertidige signerte URL-er (gyldige i 1 time).
 
+## Begrense hvem som kan opprette konto
+
+Nye kontoer er begrenset til e-postadresser på `@nordicfs.no` — håndhevet to
+steder:
+
+- I appen (`src/app/login/page.tsx`, konstanten `ALLOWED_SIGNUP_DOMAIN`) for
+  en tydelig feilmelding med én gang.
+- I databasen (`restrict_signup_domain_trigger` i `supabase/schema.sql`) som
+  den faktiske sperren — nødvendig fordi den offentlige anon-nøkkelen alltid
+  kan brukes til å kalle Supabase sitt signup-API direkte, uavhengig av
+  appens skjema.
+
+For å endre domenet: oppdater `ALLOWED_SIGNUP_DOMAIN` i login-siden **og**
+domenet i trigger-funksjonen i `schema.sql`, kjør den oppdaterte SQL-en på
+nytt i Supabase sin SQL Editor, og re-deploy appen.
+
 ## Kjente begrensninger / naturlige neste steg
 
 - Ingen admin-rolle eller prosjekt-tilgangsstyring per tekniker/team ennå —

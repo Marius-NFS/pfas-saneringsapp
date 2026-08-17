@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+const ALLOWED_SIGNUP_DOMAIN = "nordicfs.no";
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -31,6 +33,11 @@ export default function LoginPage() {
       router.replace("/");
       router.refresh();
     } else {
+      if (!email.trim().toLowerCase().endsWith("@" + ALLOWED_SIGNUP_DOMAIN)) {
+        setBusy(false);
+        setError(`Kun e-postadresser fra @${ALLOWED_SIGNUP_DOMAIN} kan opprette konto.`);
+        return;
+      }
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -38,7 +45,11 @@ export default function LoginPage() {
       });
       setBusy(false);
       if (error) {
-        setError(error.message);
+        setError(
+          error.message.includes("Database error")
+            ? `Kun e-postadresser fra @${ALLOWED_SIGNUP_DOMAIN} kan opprette konto.`
+            : error.message
+        );
         return;
       }
       setInfo("Konto opprettet. Sjekk e-posten din for bekreftelse, eller logg inn direkte hvis bekreftelse ikke er påkrevd.");
@@ -77,7 +88,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
-              placeholder="navn@nordicfiresafety.no"
+              placeholder={`navn@${ALLOWED_SIGNUP_DOMAIN}`}
             />
           </div>
           <div>
